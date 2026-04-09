@@ -1,0 +1,29 @@
+{
+  "name": "unlawc-ai-word-addin",
+  "version": "1.0.0",
+  "description": "Unlawc AI Legal Assistant for Microsoft Word",
+  "main": "taskpane.js",
+  "scripts": {
+    "serve": "node server.js",
+    "start": "office-addin-debugging start manifest.xml desktop",
+    "stop": "office-addin-debugging stop manifest.xml",
+    "validate": "office-addin-manifest validate manifest.xml"
+  },
+  "keywords": [
+    "office-add-in",
+    "word",
+    "ai",
+    "legal",
+    "anthropic",
+    "claude"
+  ],
+  "author": "Unlawc AI",
+  "license": "MIT",
+  "dependencies": {
+    "office-addin-manifest": "^1.12.3"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "office-addin-debugging": "^5.0.0"
+  }
+}

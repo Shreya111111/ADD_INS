@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unlawc AI Legal Assistant</title>
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; min-height: 100vh; overflow-y: auto; }
+        .container { max-width: 100%; padding: 20px; }
+        .header { text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid rgba(255,255,255,0.2); }
+        .header h1 { font-size: 24px; font-weight: 700; margin-bottom: 5px; }
+        .header p { font-size: 14px; opacity: 0.9; }
+        .tab-buttons { display: flex; gap: 10px; margin-bottom: 20px; background: rgba(255,255,255,0.1); padding: 5px; border-radius: 12px; }
+        .tab-btn { flex: 1; padding: 10px; border: none; background: transparent; color: #fff; cursor: pointer; border-radius: 8px; font-size: 13px; font-weight: 600; transition: all 0.3s ease; }
+        .tab-btn.active { background: rgba(255,255,255,0.25); box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .tab-btn:hover { background: rgba(255,255,255,0.15); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .feature-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .feature-card { background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); padding: 16px; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; border: 1px solid rgba(255,255,255,0.2); }
+        .feature-card:hover { background: rgba(255,255,255,0.25); transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0,0,0,0.2); }
+        .feature-card h3 { font-size: 16px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+        .feature-card p { font-size: 13px; opacity: 0.9; line-height: 1.4; }
+        .emoji { font-size: 14px; min-width: 44px; display: inline-block; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+        .chat-section { background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); padding: 16px; border-radius: 12px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.2); }
+        .chat-input { width: 100%; padding: 12px; border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; background: rgba(255,255,255,0.2); color: #fff; font-size: 14px; resize: vertical; min-height: 110px; margin-top: 12px; }
+        .chat-input::placeholder { color: rgba(255,255,255,0.7); }
+        .btn-primary { width: 100%; padding: 12px; background: #fff; color: #667eea; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 10px; transition: all 0.3s ease; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .btn-secondary { width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.28); border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 10px; transition: all 0.3s ease; }
+        .btn-secondary:hover { background: rgba(255,255,255,0.28); }
+        .quick-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+        .quick-btn { padding: 8px 12px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); border-radius: 6px; color: #fff; font-size: 12px; cursor: pointer; transition: all 0.2s ease; }
+        .quick-btn:hover { background: rgba(255,255,255,0.3); }
+        .selection-status { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); font-size: 12px; line-height: 1.5; }
+        .selection-status strong { display: block; margin-bottom: 4px; font-size: 12px; }
+        .loading { text-align: center; padding: 20px; font-size: 14px; }
+        .spinner { border: 3px solid rgba(255,255,255,0.3); border-top: 3px solid #fff; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 0 auto 10px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .result-box { background: rgba(255,255,255,0.1); padding: 15px; border-radius: 8px; margin-top: 15px; border-left: 4px solid #fff; display: none; }
+        .result-box.show { display: block; }
+        .result-box pre { white-space: pre-wrap; word-wrap: break-word; font-size: 13px; line-height: 1.5; }
+        .saved-prompts-list { max-height: 400px; overflow-y: auto; }
+        .prompt-item { background: rgba(255,255,255,0.1); padding: 12px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; border: 1px solid rgba(255,255,255,0.2); transition: all 0.2s ease; }
+        .prompt-item:hover { background: rgba(255,255,255,0.2); }
+        .prompt-category { font-size: 11px; opacity: 0.8; margin-bottom: 4px; text-transform: uppercase; }
+        .prompt-title { font-weight: 600; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Unlawc AI</h1>
+            <p>Your AI Legal Assistant for Microsoft Word</p>
+        </div>
+
+        <div class="tab-buttons">
+            <button class="tab-btn active" data-tab="assist" onclick="switchTab('assist', this)">AI Assist</button>
+            <button class="tab-btn" data-tab="tools" onclick="switchTab('tools', this)">Tools</button>
+            <button class="tab-btn" data-tab="prompts" onclick="switchTab('prompts', this)">Prompts</button>
+        </div>
+
+        <div id="tab-assist" class="tab-content active">
+            <div class="chat-section">
+                <button class="btn-primary" type="button" onclick="triggerUpload()">Upload Word File (.docx)</button>
+                <input id="wordFileInput" type="file" accept=".docx" style="display: none;" onchange="handleWordUpload(event)">
+                <textarea id="chatInput" class="chat-input" placeholder="Ask Unlawc AI anything about your document..."></textarea>
+                <button class="btn-secondary" type="button" onclick="refreshSelectionStatus()">Refresh Selected Paragraph</button>
+                <div id="selectionStatus" class="selection-status">
+                    <strong>Selection context</strong>
+                    No selection detected. Your question will use the full document.
+                </div>
+                <div class="quick-actions">
+                    <button class="quick-btn" onclick="quickAction('summarize')">Summarize</button>
+                    <button class="quick-btn" onclick="quickAction('explain')">Explain</button>
+                    <button class="quick-btn" onclick="quickAction('risks')">Find Risks</button>
+                    <button class="quick-btn" onclick="quickAction('simplify')">Simplify</button>
+                    <button class="quick-btn" onclick="quickAction('proofread')">Proofread</button>
+                    <button class="quick-btn" onclick="quickAction('obligations')">Obligations</button>
+                </div>
+                <button class="btn-primary" onclick="askAI()">Send</button>
+            </div>
+        </div>
+
+        <div id="tab-tools" class="tab-content">
+            <div class="feature-grid">
+                <div class="feature-card" onclick="runFeature('playbook')">
+                    <h3><span class="emoji">PLAY</span>Automated Playbooks</h3>
+                    <p>NDA, Service, Employment, Lease, SHA, Vendor: instant rule checks with redlines.</p>
+                </div>
+                <div class="feature-card" onclick="runFeature('proofread')">
+                    <h3><span class="emoji">EDIT</span>Smart Proofread</h3>
+                    <p>Grammar, consistency, definitions, cross-references, formatting: severity-ranked.</p>
+                </div>
+                <div class="feature-card" onclick="runFeature('risk')">
+                    <h3><span class="emoji">RISK</span>Risk Analysis</h3>
+                    <p>Identify risks by severity with clause citations and mitigation strategies.</p>
+                </div>
+                <div class="feature-card" onclick="runFeature('anonymize')">
+                    <h3><span class="emoji">MASK</span>Anonymize</h3>
+                    <p>Replace names, companies, IDs, addresses with consistent placeholders.</p>
+                </div>
+                <div class="feature-card" onclick="runFeature('improve')">
+                    <h3><span class="emoji">TUNE</span>Improve Writing</h3>
+                    <p>Crystal clarity, formal, concise, plain language, Indianize: applied to selection.</p>
+                </div>
+                <div class="feature-card" onclick="runFeature('translate')">
+                    <h3><span class="emoji">LANG</span>Translate</h3>
+                    <p>10 Indian languages. Legal, bilingual, court-ready or plain formats.</p>
+                </div>
+                <div class="feature-card" onclick="runFeature('fill')">
+                    <h3><span class="emoji">FILL</span>Fill Templates</h3>
+                    <p>Paste source doc, extract all data, and populate your template automatically.</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-prompts" class="tab-content">
+            <div class="saved-prompts-list" id="promptsList"></div>
+        </div>
+
+        <div id="result" class="result-box"></div>
+
+        <div id="loading" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p id="loadingMessage">Processing with Claude...</p>
+        </div>
+    </div>
+
+    <script src="taskpane.js"></script>
+</body>
+</html>
