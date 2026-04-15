@@ -563,3 +563,155 @@ async function addTrackedChange(oldText, newText, author = "Unlawc AI") {
         }
     });
 }
+
+// New clause analysis functions for the Prompts section
+async function loadSelectedTextForAnalysis() {
+    try {
+        const selectedText = await getSelectedText();
+        const textArea = document.getElementById("analysisInput");
+        
+        if (!selectedText || !selectedText.trim()) {
+            displayResult("No text selected in Word. Please select some text or type/paste content manually.");
+            return;
+        }
+        
+        textArea.value = selectedText;
+        displayResult("Selected text loaded successfully!");
+    } catch (error) {
+        displayResult(formatError(error));
+    }
+}
+
+async function analyzeForClauses() {
+    const textInput = document.getElementById("analysisInput");
+    const analysisText = (textInput.value || "").trim();
+    
+    if (!analysisText) {
+        displayResult("Please select text in Word, paste content, or type text to analyze.");
+        return;
+    }
+    
+    showLoading(true, "Analyzing text and suggesting clauses...");
+    
+    try {
+        const response = await fetch(API_ENDPOINT, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                taskLabel: "Clause Analysis",
+                userPrompt: "ANALYZE_FOR_CLAUSES",
+                documentText: analysisText,
+                selectedText: "",
+                useSelection: false,
+                mode: "clause_analysis"
+            })
+        });
+        
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(payload.error || `API Error: ${response.status}`);
+        }
+        
+        if (!payload.clauses || !Array.isArray(payload.clauses)) {
+            throw new Error("Invalid response format from server");
+        }
+        
+        renderClauseSuggestions(payload.clauses);
+        showLoading(false);
+    } catch (error) {
+        displayResult(formatError(error));
+        showLoading(false);
+    }
+}
+
+function renderClauseSuggestions(clauses) {
+    const clausesList = document.getElementById("clausesList");
+    const clauseResultsSection = document.getElementById("clauseResultsSection");
+    
+    if (!clausesList) return;
+    
+    // Store clauses in sessionStorage for later access
+    sessionStorage.setItem("currentClauses", JSON.stringify(clauses));
+    
+    let html = "";
+    
+    clauses.forEach((clause, index) => {
+        const severityClass = `severity-${clause.severity.toLowerCase()}`;
+        const clauseId = `clause-${index}`;
+        
+        html += `
+            <div class="clause-card" id="${clauseId}">
+                <div class="clause-header">
+                    <div class="clause-title">${escapeHtml(clause.title)}</div>
+                    <span class="clause-severity ${severityClass}">${clause.severity}</span>
+                </div>
+                <div class="clause-body">${escapeHtml(clause.text)}</div>
+                <div class="clause-reason">
+                    <strong>Why:</strong> ${escapeHtml(clause.reason)}
+                </div>
+                <div class="clause-actions">
+                    <button class="action-btn insert" onclick="insertClause(${index}, 'insert')">✓ Insert</button>
+                    <button class="action-btn modify" onclick="insertClause(${index}, 'modify')">✎ Modify</button>
+                    <button class="action-btn ignore" onclick="ignoreClause(${index})">✕ Ignore</button>
+                </div>
+            </div>
+        `;
+    });
+    
+    clausesList.innerHTML = html;
+    clauseResultsSection.style.display = "block";
+    clauseResultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function insertClause(clauseIndex, action) {
+    showLoading(true, `Processing clause ${action}...`);
+    
+    try {
+        const clausesJson = sessionStorage.getItem("currentClauses");
+        const clauses = clausesJson ? JSON.parse(clausesJson) : [];
+        
+        if (!clauses[clauseIndex]) {
+            throw new Error("Clause not found");
+        }
+        
+        const clause = clauses[clauseIndex];
+        let textToInsert = clause.text;
+        
+        if (action === "modify") {
+            const modifiedText = prompt("Modify the clause text:\n\n" + textToInsert);
+            if (modifiedText === null) {
+                showLoading(false);
+                return;
+            }
+            textToInsert = modifiedText;
+        }
+        
+        await Word.run(async (context) => {
+            const body = context.document.body;
+            body.insertParagraph(textToInsert, Word.InsertLocation.end);
+            await context.sync();
+        });
+        
+        displayResult(`Clause "${clause.title}" ${action === "modify" ? "modified and " : ""}inserted successfully into your document.`);
+        
+        // Mark as processed
+        const clauseCard = document.getElementById(`clause-${clauseIndex}`);
+        if (clauseCard) {
+            clauseCard.style.opacity = "0.6";
+            clauseCard.style.pointerEvents = "none";
+        }
+    } catch (error) {
+        displayResult(formatError(error));
+    } finally {
+        showLoading(false);
+    }
+}
+
+function ignoreClause(clauseIndex) {
+    const clauseCard = document.getElementById(`clause-${clauseIndex}`);
+    if (clauseCard) {
+        clauseCard.style.display = "none";
+    }
+}

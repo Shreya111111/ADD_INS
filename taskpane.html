@@ -47,6 +47,25 @@
         .prompt-item:hover { background: rgba(255,255,255,0.2); }
         .prompt-category { font-size: 11px; opacity: 0.8; margin-bottom: 4px; text-transform: uppercase; }
         .prompt-title { font-weight: 600; font-size: 14px; }
+        .clause-card { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); padding: 14px; border-radius: 8px; margin-bottom: 12px; transition: all 0.2s ease; }
+        .clause-card:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.3); }
+        .clause-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+        .clause-title { font-weight: 600; font-size: 14px; color: #fff; flex: 1; }
+        .clause-severity { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+        .severity-high { background: rgba(220, 38, 38, 0.3); color: #fca5a5; }
+        .severity-medium { background: rgba(217, 119, 6, 0.3); color: #fdba74; }
+        .severity-low { background: rgba(34, 197, 94, 0.3); color: #86efac; }
+        .clause-body { font-size: 13px; line-height: 1.5; opacity: 0.95; margin-bottom: 10px; }
+        .clause-reason { font-size: 12px; opacity: 0.8; margin-bottom: 10px; font-style: italic; border-left: 2px solid rgba(255,255,255,0.2); padding-left: 8px; }
+        .clause-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .action-btn { padding: 8px; font-size: 11px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #fff; border-radius: 6px; cursor: pointer; transition: all 0.2s ease; font-weight: 600; }
+        .action-btn:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.35); }
+        .action-btn.insert { border-color: #86efac; color: #86efac; }
+        .action-btn.insert:hover { background: rgba(134, 239, 172, 0.1); }
+        .action-btn.modify { border-color: #fdba74; color: #fdba74; }
+        .action-btn.modify:hover { background: rgba(253, 186, 116, 0.1); }
+        .action-btn.ignore { border-color: #f87171; color: #f87171; }
+        .action-btn.ignore:hover { background: rgba(248, 113, 113, 0.1); }
     </style>
 </head>
 <body>
@@ -118,7 +137,23 @@
         </div>
 
         <div id="tab-prompts" class="tab-content">
-            <div class="saved-prompts-list" id="promptsList"></div>
+            <div class="chat-section">
+                <h3 style="color: #fff; margin-bottom: 12px; font-size: 16px;">Analyze & Add Clauses</h3>
+                <p style="font-size: 13px; opacity: 0.9; margin-bottom: 12px;">Select text in your Word document or paste content here to get AI-suggested legal clauses.</p>
+                
+                <button class="btn-secondary" type="button" onclick="loadSelectedTextForAnalysis()" style="margin-bottom: 10px;">📋 Load Selected Text</button>
+                
+                <textarea id="analysisInput" class="chat-input" placeholder="Paste text here or load from Word selection above..."></textarea>
+                
+                <button class="btn-primary" onclick="analyzeForClauses()">Analyze & Suggest Clauses</button>
+            </div>
+
+            <div id="clauseResultsSection" style="display: none; margin-top: 20px;">
+                <div class="chat-section">
+                    <h3 style="color: #fff; margin-bottom: 12px; font-size: 16px;">Suggested Clauses</h3>
+                    <div id="clausesList" style="max-height: 500px; overflow-y: auto;"></div>
+                </div>
+            </div>
         </div>
 
         <div id="result" class="result-box"></div>

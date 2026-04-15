@@ -4,7 +4,7 @@ const https = require("https");
 const os = require("os");
 const vm = require("vm");
 
-const PORT = 4000;
+const PORT = 3000;
 const ROOT = __dirname;
 const ANTHROPIC_ENDPOINT = "https://api.anthropic.com/v1/messages";
 const CERT_ROOT = path.join(os.homedir(), ".office-addin-dev-certs");
@@ -84,6 +84,11 @@ function getHttpsOptions() {
 }
 
 function buildAnthropicRequestBody(body) {
+    // Handle clause analysis mode differently
+    if (body.mode === "clause_analysis") {
+        return buildClauseAnalysisPrompt(body);
+    }
+    
     const scopeLabel = body.useSelection ? "SELECTED TEXT" : "DOCUMENT";
     const scopeText = body.useSelection ? body.selectedText : body.documentText;
     const formattingInstruction = [
@@ -127,6 +132,53 @@ function buildAnthropicRequestBody(body) {
     };
 }
 
+function buildClauseAnalysisPrompt(body) {
+    const selectedText = body.documentText || body.selectedText || "";
+    
+    return {
+        model: body.model || config.ANTHROPIC_MODEL,
+        max_tokens: config.MAX_TOKENS,
+        system: [
+            "You are Unlawc AI, specialized in Indian legal documents and clause analysis.",
+            "Your task is to analyze selected text and suggest relevant legal clauses that should be added or considered.",
+            "Focus on Indian legal requirements, compliance, and best practices.",
+            "Return ONLY valid JSON with no additional text or markdown.",
+            "You must return a properly formatted JSON object with a 'clauses' array.",
+            "Each clause should have: title (string), text (string), severity (High/Medium/Low), reason (string)."
+        ].join(" "),
+        messages: [
+            {
+                role: "user",
+                content: [
+                    "Analyze the following text and suggest relevant legal clauses that should be added to strengthen the agreement under Indian law.",
+                    "",
+                    "SELECTED TEXT:",
+                    selectedText,
+                    "",
+                    "Based on this text, identify 3-5 key clauses that should be added or considered. Focus on:",
+                    "1. Compliance with Indian Contract Act, 1872",
+                    "2. Stamp Act and GST compliance requirements",
+                    "3. Dispute resolution and governing law",
+                    "4. Liability limitations and risk allocation",
+                    "5. Specific Indian legal protections (confidentiality, data protection, labor laws if applicable)",
+                    "",
+                    "Return ONLY a JSON object in this format (no markdown, no extra text):",
+                    "{",
+                    '  "clauses": [',
+                    "    {",
+                    '      "title": "Clause Title",',
+                    '      "text": "Full clause text in proper legal format",',
+                    '      "severity": "High",',
+                    '      "reason": "Why this clause is important for Indian law compliance"',
+                    "    }",
+                    "  ]",
+                    "}"
+                ].join("\n")
+            }
+        ]
+    };
+}
+
 function proxyAnthropic(req, res) {
     return collectRequestBody(req)
         .then((rawBody) => {
@@ -136,6 +188,7 @@ function proxyAnthropic(req, res) {
             }
 
             const parsed = JSON.parse(rawBody || "{}");
+            const isClauseAnalysis = parsed.mode === "clause_analysis";
             const outboundBody = JSON.stringify(buildAnthropicRequestBody(parsed));
             const url = new URL(config.API_ENDPOINT || ANTHROPIC_ENDPOINT);
 
@@ -182,7 +235,37 @@ function proxyAnthropic(req, res) {
                                 .join("\n\n")
                             : "";
 
-                        sendJson(res, 200, { text });
+                        if (isClauseAnalysis) {
+                            // Parse the JSON response for clause analysis
+                            try {
+                                const clauseData = JSON.parse(text);
+                                if (!clauseData.clauses || !Array.isArray(clauseData.clauses)) {
+                                    sendJson(res, 200, {
+                                        clauses: [{
+                                            title: "Error",
+                                            text: "Could not parse clause suggestions. Please try again.",
+                                            severity: "High",
+                                            reason: "API response format issue"
+                                        }]
+                                    });
+                                } else {
+                                    sendJson(res, 200, clauseData);
+                                }
+                            } catch (parseError) {
+                                // If JSON parsing fails, try to extract clauses from text
+                                console.error("Failed to parse clause JSON:", parseError);
+                                sendJson(res, 200, {
+                                    clauses: [{
+                                        title: "Analysis Result",
+                                        text: text,
+                                        severity: "Medium",
+                                        reason: "Raw analysis of the selected text"
+                                    }]
+                                });
+                            }
+                        } else {
+                            sendJson(res, 200, { text });
+                        }
                     });
                 }
             );
