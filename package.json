@@ -24,6 +24,6 @@
   },
   "devDependencies": {
     "http-server": "^14.1.1",
-    "office-addin-debugging": "^5.0.0"
+    "office-addin-debugging": "^6.1.1"
   }
 }
